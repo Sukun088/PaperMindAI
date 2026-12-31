@@ -12,6 +12,12 @@ function tabStops(dialog: HTMLElement) {
       if (node === dialog) break;
     }
     return true;
+  }).sort((a, b) => {
+    // Stable sort keeps DOM order for ties. Zero follows all positive indices.
+    if (a.tabIndex === b.tabIndex) return 0;
+    if (a.tabIndex === 0) return 1;
+    if (b.tabIndex === 0) return -1;
+    return a.tabIndex - b.tabIndex;
   });
 }
 

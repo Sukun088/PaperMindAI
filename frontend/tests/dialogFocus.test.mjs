@@ -33,7 +33,7 @@ function key(key, shiftKey = false) {
   return event.defaultPrevented;
 }
 
-function setup(t, Component) {
+function setup(t, Component, children = h("button", null, "Last")) {
   const root = createRoot(document.querySelector("main"));
   t.after(() => act(() => root.unmount()));
   const trigger = document.querySelector("#trigger");
@@ -44,7 +44,7 @@ function setup(t, Component) {
     act(() => root.render(h(Component, {
       open, title: "Example", onClose: close, onCancel: close,
       loading, message: "Proceed?", onConfirm() {},
-    }, h("button", null, "Last"))));
+    }, children)));
   }
   render(true);
   const dialog = document.querySelector('[role="dialog"]');
@@ -93,4 +93,22 @@ test("ConfirmDialog keeps focus and blocks dismissal during loading", (t) => {
   assert.ok(document.activeElement === document.querySelector('[role="dialog"]'));
   render(false);
   assert.ok(document.activeElement === trigger, "expected focus on trigger");
+});
+
+test("Modal follows positive tabIndex order before normal controls and preserves ties", (t) => {
+  const { dialog } = setup(t, Modal, h("div", null,
+    h("button", { tabIndex: 3 }, "Later"),
+    h("button", { tabIndex: 1 }, "First"),
+    h("button", { tabIndex: 1 }, "Second"),
+    h("button", { tabIndex: -1 }, "Skipped"),
+  ));
+  // Close comes first in the DOM but last in sequential focus order.
+  const [close, later, first] = dialog.querySelectorAll("button");
+  assert.ok(document.activeElement === first);
+  assert.equal(key("Tab", true), true);
+  assert.ok(document.activeElement === close);
+  assert.equal(key("Tab"), true);
+  assert.ok(document.activeElement === first);
+  later.focus();
+  assert.equal(key("Tab"), false);
 });
